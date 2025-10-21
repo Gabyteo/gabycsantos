@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gabyteo</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; scroll-behavior:smooth; }
+body {
+  font-family:'Poppins',sans-serif;
+  background:radial-gradient(circle at top,#020024,#090979,#00d4ff);
+  color:white;
+  overflow-x:hidden;
+  min-height:100vh;
+  position:relative;
+}
+
+/* Bolinhas flutuantes */
+.bubble {
+  position:absolute;
+  bottom:-50px;
+  background:rgba(255,255,255,0.6);
+  border-radius:50%;
+  animation:rise linear infinite;
+}
+@keyframes rise { 0%{transform:translateY(0) scale(1);opacity:1;} 100%{transform:translateY(-120vh) scale(0.7);opacity:0;} }
+
+/* Engrenagem */
+.gear {
+  position:fixed;
+  top:20px;
+  right:20px;
+  width:40px;
+  height:40px;
+  border:3px solid #ff9cf3;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition: transform 0.3s ease;
+  z-index:150;
+}
+.gear:hover { transform: rotate(20deg) scale(1.1); }
+.gear::before {
+  content:"";
+  width:60%;
+  height:60%;
+  border:3px solid #ff9cf3;
+  border-radius:50%;
+  transform:rotate(45deg);
+}
+
+/* Painel de configurações */
+#settingsPanel {
+  position:fixed;
+  top:70px;
+  right:20px;
+  width:250px;
+  background:rgba(255,255,255,0.08);
+  backdrop-filter:blur(20px);
+  border-radius:15px;
+  padding:20px;
+  display:none;
+  flex-direction:column;
+  gap:15px;
+  z-index:200;
+}
+#settingsPanel h3 { color:#ff9cf3; font-size:1.3em; margin-bottom:10px; text-align:center; }
+.setting label { font-size:0.95em; color:#fff; display:block; margin-bottom:5px; }
+.setting input[type="checkbox"] { transform:scale(1.2); cursor:pointer; }
+.setting select { width:100%; padding:5px 8px; border-radius:8px; border:none; outline:none; font-size:0.95em; cursor:pointer; }
+
+/* Tela inicial */
+#startScreen {
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  background:rgba(2,0,36,0.95);
+  backdrop-filter:blur(18px);
+  transition:opacity 0.8s ease,visibility 0.8s ease;
+  z-index:100;
+}
+#startScreen.hidden { opacity:0; visibility:hidden; }
+#startScreen h1 {
+  font-size:2.4em;
+  color:#ff9cf3;
+  text-shadow:0 0 25px #ff9cf3;
+  margin-bottom:30px;
+  text-align:center;
+  animation: floatText 2s ease-in-out infinite alternate;
+}
+.startBtn {
+  background:#ff9cf3;
+  color:#000;
+  padding:14px 36px;
+  border-radius:50px;
+  font-weight:700;
+  cursor:pointer;
+  transition: all 0.4s ease;
+  animation: bounceBtn 2s ease-in-out infinite;
+}
+.startBtn:hover { background:white; transform:scale(1.1); }
+
+@keyframes floatText { 0%{transform:translateY(0);} 100%{transform:translateY(-15px);} }
+@keyframes bounceBtn { 0%{transform:translateY(0);} 50%{transform:translateY(-10px);} 100%{transform:translateY(0);} }
+
+/* Conteúdo */
+header { margin-top:40px; font-size:3.2em; font-weight:700; color:#ff9cf3; text-shadow:0 0 30px #ff9cf3; z-index:2; animation: floatHeader 3s ease-in-out infinite alternate; display:none;}
+@keyframes floatHeader { 0%{transform:translateY(0);} 100%{transform:translateY(-12px);} }
+
+main {
+  width:90%;
+  max-width:900px;
+  margin-top:30px;
+  background:rgba(255,255,255,0.08);
+  backdrop-filter:blur(22px);
+  border-radius:25px;
+  padding:50px;
+  overflow:hidden;
+  z-index:2;
+  transition:all 0.4s ease;
+  opacity:0;
+  transform:translateY(40px);
+}
+main.show { opacity:1; transform:translateY(0); }
+
+h2 { color:#ff9cf3; margin-bottom:12px; animation: floatText 3s ease-in-out infinite alternate; font-size:1.6em;}
+p { margin-bottom:22px; line-height:1.8; font-size:1.1em;}
+blockquote { color:#ffcef9; font-style:italic; border-left:4px solid #ff9cf3; padding-left:12px; margin-bottom:20px; font-size:1.1em;}
+
+#verMais { display:none; opacity:0; transition:opacity 0.8s ease; }
+.showText { display:block !important; opacity:1 !important; }
+
+.btn { display:inline-block; background:#ff9cf3; color:#000; padding:12px 30px; border-radius:50px; font-weight:600; cursor:pointer; margin-top:15px; transition:all 0.3s ease; animation:bounceBtn 2s ease-in-out infinite; }
+.btn:hover { background:white; transform:scale(1.08); }
+
+footer { margin-top:40px; text-align:center; color:#000; font-size:0.95em; font-weight:600; z-index:2; animation: floatFooter 4s ease-in-out infinite alternate; display:none;}
+footer a { color:#ff9cf3; text-decoration:none; font-weight:600; }
+@keyframes floatFooter { 0%{transform:translateY(0);} 100%{transform:translateY(-8px);} }
+
+</style>
+</head>
+<body>
+
+<div class="gear" id="gearBtn" title="Configurações"></div>
+
+<div id="settingsPanel">
+  <h3>Configurações</h3>
+  <div class="setting">
+    <label for="graphicsToggle">Gráficos</label>
+    <input type="checkbox" id="graphicsToggle" checked>
+  </div>
+  <div class="setting">
+    <label>Qualidade do Vídeo</label>
+    <select id="videoQuality">
+      <option value="144p">144p</option>
+      <option value="240p">240p</option>
+      <option value="360p">360p</option>
+      <option value="480p">480p</option>
+      <option value="720p">720p</option>
+      <option value="1080p">1080p</option>
+    </select>
+  </div>
+</div>
+
+<div id="startScreen">
+  <h1>💫 Inicie sua experiência em <strong>Gabyteo</strong></h1>
+  <div class="startBtn" id="startBtn">Iniciar</div>
+</div>
+
+<header>🌿 Gabyteo</header>
+
+<main id="content">
+  <h2>Bem-vindo(a) ao Gabyteo</h2>
+  <p>Aqui na Gabyteo, acreditamos que teologia é mais do que estudo — é vida, fé e transformação. Nosso propósito é te levar a conhecer a Deus de forma simples e profunda, entendendo que aprender sobre Ele é o mesmo que se aproximar do coração do Criador.</p>
+  <p>A Gabyteo nasceu com o desejo de mostrar que teologia não é algo distante, mas algo que faz parte da nossa caminhada com Cristo todos os dias. Aqui, cada palavra é um convite para pensar, sentir e viver a presença de Deus de maneira real.</p>
+
+  <div id="verMais">
+    <hr style="border-color: rgba(255,255,255,0.2); margin: 20px 0;">
+    <h2>✝️ O Que é Teologia?</h2>
+    <p>A teologia é o estudo sobre Deus, mas não apenas com a mente — também com o coração. Ela nos ensina a compreender quem Deus é, como Ele age e o que Ele deseja de nós. A palavra vem do grego <i>theos</i> (Deus) e <i>logos</i> (razão, palavra), e isso mostra que estudar teologia é unir fé e razão, crença e entendimento.</p>
+    <p>Quanto mais conhecemos a Deus, mais aprendemos a amá-Lo. E quanto mais O amamos, mais desejamos conhecê-Lo.</p>
+    <blockquote>“Conheçamos e prossigamos em conhecer ao Senhor.” (Oséias 6:3)</blockquote>
+
+    <h2>📖 A Bíblia é a Base</h2>
+    <p>Toda teologia verdadeira nasce da Palavra de Deus. A Bíblia é a voz viva do Senhor falando ao coração do homem. É nela que encontramos sabedoria, direção e esperança.</p>
+    <p>Jesus é o centro de toda teologia. Ele é a revelação perfeita do Pai. Estudar teologia é, portanto, olhar para Jesus e aprender com Ele.</p>
+
+    <h2>🔥 Teologia Que Transforma</h2>
+    <p>A verdadeira teologia não se limita a livros, ela transforma vidas. Quando conhecemos o amor de Deus, aprendemos a amar; quando entendemos Sua graça, aprendemos a perdoar; quando contemplamos Sua santidade, desejamos viver em pureza.</p>
+
+    <h2>🌿 Teologia Hoje</h2>
+    <p>Em um mundo cheio de vozes e opiniões, a teologia é como uma bússola espiritual. Ela nos ajuda a reconhecer a verdade e a não nos perder em meio ao engano. Estudar teologia é fortalecer a fé e firmar os pés na rocha que é Cristo.</p>
+
+    <h2>💫 A Juventude e a Palavra</h2>
+    <p>O estudo teológico não é só para pastores ou estudiosos. Todo cristão é chamado a conhecer a Deus com profundidade. Quando um jovem decide buscar entendimento da Palavra, ele descobre que teologia é viva, simples e poderosa.</p>
+    <p>Na Gabyteo, mostramos que teologia pode ser clara, emocionante e transformadora. Aqui, cada tema é uma nova chance de crescer na fé e no conhecimento de Cristo.</p>
+  </div>
+
+  <div style="text-align:center;">
+    <span id="toggleBtn" class="btn" onclick="toggleVerMais()">Ver mais</span>
+  </div>
+</main>
+
+<footer>Feito por <strong>Gabriela Vitória Cardoso Santos</strong><br>
+Redes sociais: <a href="https://www.instagram.com/gabycardoso_16" target="_blank">@gabycardoso_16</a>
+</footer>
+
+<script>
+// Bolinhas
+function createBubble() {
+  const bubble = document.createElement('div');
+  const size = Math.random()*12+5;
+  bubble.classList.add('bubble');
+  bubble.style.width = `${size}px`;
+  bubble.style.height = `${size}px`;
+  bubble.style.left = `${Math.random()*100}%`;
+  bubble.style.animationDuration = `${5+Math.random()*10}s`;
+  bubble.style.opacity = 0.5 + Math.random()*0.5;
+  document.body.appendChild(bubble);
+  setTimeout(()=>bubble.remove(),15000);
+}
+setInterval(createBubble,100);
+
+// Iniciar
+const startBtn = document.getElementById('startBtn');
+startBtn.addEventListener('click', () => {
+  document.getElementById('startScreen').classList.add('hidden');
+  setTimeout(() => {
+    document.getElementById('content').classList.add('show');
+    document.querySelector('header').style.display = 'block';
+    document.querySelector('footer').style.display = 'block';
+  },700);
+});
+
+// Engrenagem
+const gearBtn = document.getElementById('gearBtn');
+const settingsPanel = document.getElementById('settingsPanel');
+gearBtn.addEventListener('click', () => {
+  settingsPanel.style.display = settingsPanel.style.display === 'flex' ? 'none' : 'flex';
+});
+
+// Ver mais
+function toggleVerMais() {
+  const verMais = document.getElementById('verMais');
+  const btn = document.getElementById('toggleBtn');
+  if(verMais.classList.contains('showText')){
+    verMais.classList.remove('showText');
+    btn.textContent = 'Ver mais';
+  } else {
+    verMais.classList.add('showText');
+    btn.textContent = 'Ver menos';
+  }
+}
+</script>
+</body>
+</html>
